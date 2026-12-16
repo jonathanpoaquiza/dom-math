@@ -1,27 +1,25 @@
 "use client";
 
 import {
-  BookOpen, Calculator, Camera, Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Delete, FileImage,
-  ImagePlus, LoaderCircle, Sparkles, X,
+  BookOpen, Calculator, Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Delete, LoaderCircle, Sparkles,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { MathContent } from "@/components/math-content";
 import { GraphPlot } from "@/components/graph-plot";
 import { MathEditor, type MathEditorHandle } from "@/components/math-editor";
 import type { ExerciseSolution } from "@/types/exercise";
 
 type RecentSolution = { id: string; subject: string; title: string; createdAt: string; solution: ExerciseSolution };
-type KeypadCategory = "basic" | "functions" | "calculus" | "symbols";
+type KeypadCategory = "basic" | "algebra" | "functions" | "calculus" | "statistics" | "matrices" | "symbols";
 type KeypadKey = { label: string; value: string };
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const MAX_REQUEST_IMAGE_SIZE = 2 * 1024 * 1024;
-const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_IMAGE_DIMENSION = 1600;
 const KEYPAD_CATEGORIES: { id: KeypadCategory; label: string; description: string }[] = [
-  { id: "basic", label: "Básico", description: "Números y operaciones" },
+  { id: "basic", label: "Básico", description: "Operaciones esenciales" },
+  { id: "algebra", label: "Álgebra", description: "Variables, potencias y ecuaciones" },
   { id: "functions", label: "Funciones", description: "Trigonometría, logaritmos y más" },
   { id: "calculus", label: "Cálculo", description: "Derivadas, integrales y límites" },
+  { id: "statistics", label: "Estadística", description: "Sumatorias, promedios y dispersión" },
+  { id: "matrices", label: "Matrices", description: "Matrices, determinantes y vectores" },
   { id: "symbols", label: "Símbolos", description: "Constantes y notación matemática" },
 ];
 const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
@@ -30,8 +28,16 @@ const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
     { label: "4", value: "4" }, { label: "5", value: "5" }, { label: "6", value: "6" }, { label: "×", value: "\\times" },
     { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "−", value: "-" },
     { label: "0", value: "0" }, { label: ".", value: "." }, { label: "=", value: "=" }, { label: "+", value: "+" },
-    { label: "(", value: "(" }, { label: ")", value: ")" }, { label: "x", value: "x" }, { label: "y", value: "y" },
+    { label: "(", value: "(" }, { label: ")", value: ")" }, { label: "%", value: "\\%" }, { label: "±", value: "\\pm" },
     { label: "x²", value: "^{2}" }, { label: "xⁿ", value: "^{\\placeholder{}}" }, { label: "√", value: "\\sqrt{\\placeholder{}}" }, { label: "a/b", value: "\\frac{\\placeholder{}}{\\placeholder{}}" },
+    { label: "1/x", value: "\\frac{1}{\\placeholder{}}" }, { label: "n!", value: "!" }, { label: "π", value: "\\pi" }, { label: "e", value: "e" },
+  ],
+  algebra: [
+    { label: "x", value: "x" }, { label: "y", value: "y" }, { label: "z", value: "z" }, { label: "a", value: "a" }, { label: "b", value: "b" },
+    { label: "x₁", value: "x_{1}" }, { label: "x₂", value: "x_{2}" }, { label: "x⁻¹", value: "x^{-1}" }, { label: "√n", value: "\\sqrt[\\placeholder{}]{\\placeholder{}}" },
+    { label: "=", value: "=" }, { label: "≠", value: "\\ne" }, { label: "≤", value: "\\le" }, { label: "≥", value: "\\ge" },
+    { label: "≈", value: "\\approx" }, { label: "∝", value: "\\propto" }, { label: "|x|", value: "\\left|\\placeholder{}\\right|" },
+    { label: "Sistema", value: "\\begin{cases}\\placeholder{}\\\\\\placeholder{}\\end{cases}" },
   ],
   functions: [
     { label: "sin", value: "\\sin\\left(\\placeholder{}\\right)" }, { label: "cos", value: "\\cos\\left(\\placeholder{}\\right)" }, { label: "tan", value: "\\tan\\left(\\placeholder{}\\right)" },
@@ -48,6 +54,22 @@ const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
     { label: "∫ límites", value: "\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}\\,dx" }, { label: "lim", value: "\\lim_{x\\to\\placeholder{}}\\placeholder{}" },
     { label: "Σ sumatoria", value: "\\sum_{i=1}^{n}\\placeholder{}" }, { label: "dy/dx", value: "\\frac{dy}{dx}" },
   ],
+  statistics: [
+    { label: "x̄", value: "\\overline{x}" }, { label: "μ", value: "\\mu" }, { label: "σ", value: "\\sigma" }, { label: "σ²", value: "\\sigma^{2}" },
+    { label: "Σ", value: "\\sum_{i=1}^{n} x_i" }, { label: "Promedio", value: "\\overline{x}=\\frac{1}{n}\\sum_{i=1}^{n}x_i" },
+    { label: "Varianza", value: "s^2=\\frac{1}{n-1}\\sum_{i=1}^{n}(x_i-\\overline{x})^2" },
+    { label: "Desv. est.", value: "s=\\sqrt{\\frac{1}{n-1}\\sum_{i=1}^{n}(x_i-\\overline{x})^2}" },
+    { label: "P(A)", value: "P\\left(\\placeholder{}\\right)" }, { label: "P(A∩B)", value: "P\\left(\\placeholder{}\\cap\\placeholder{}\\right)" },
+    { label: "n!", value: "n!" }, { label: "nCr", value: "\\binom{n}{r}" },
+  ],
+  matrices: [
+    { label: "2×2", value: "\\begin{bmatrix}\\placeholder{}&\\placeholder{}\\\\\\placeholder{}&\\placeholder{}\\end{bmatrix}" },
+    { label: "3×3", value: "\\begin{bmatrix}\\placeholder{}&\\placeholder{}&\\placeholder{}\\\\\\placeholder{}&\\placeholder{}&\\placeholder{}\\\\\\placeholder{}&\\placeholder{}&\\placeholder{}\\end{bmatrix}" },
+    { label: "Det 2×2", value: "\\begin{vmatrix}\\placeholder{}&\\placeholder{}\\\\\\placeholder{}&\\placeholder{}\\end{vmatrix}" },
+    { label: "Vector", value: "\\begin{bmatrix}\\placeholder{}\\\\\\placeholder{}\\\\\\placeholder{}\\end{bmatrix}" },
+    { label: "Transpuesta", value: "A^{T}" }, { label: "Inversa", value: "A^{-1}" }, { label: "Determinante", value: "\\det\\left(A\\right)" },
+    { label: "Producto punto", value: "\\vec{u}\\cdot\\vec{v}" }, { label: "Producto cruz", value: "\\vec{u}\\times\\vec{v}" },
+  ],
   symbols: [
     { label: "+", value: "+" }, { label: "−", value: "-" }, { label: "×", value: "\\times" }, { label: "÷", value: "\\div" }, { label: "=", value: "=" }, { label: "≈", value: "\\approx" },
     { label: "≡", value: "\\equiv" }, { label: "∝", value: "\\propto" }, { label: "±", value: "\\pm" }, { label: "≤", value: "\\le" }, { label: "≥", value: "\\ge" }, { label: "≠", value: "\\ne" },
@@ -61,103 +83,23 @@ const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
   ],
 };
 
-async function optimizeImage(file: File): Promise<File> {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    throw new Error("No se pudo abrir esta imagen en el navegador. Prueba a convertirla a JPG o PNG.");
-  }
-
-  try {
-    const longestSide = Math.max(bitmap.width, bitmap.height);
-    const outputType = SUPPORTED_IMAGE_TYPES.has(file.type) ? file.type : "image/jpeg";
-    const canKeepOriginal = outputType === file.type;
-    if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE && longestSide <= MAX_IMAGE_DIMENSION) {
-      return file;
-    }
-
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context) {
-      if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
-      throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
-    }
-
-    let scale = Math.min(1, MAX_IMAGE_DIMENSION / longestSide);
-    for (let resizeAttempt = 0; resizeAttempt < 5; resizeAttempt += 1) {
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, 0.88));
-      if (!blob) {
-        if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
-        throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
-      }
-      if (blob.size <= MAX_REQUEST_IMAGE_SIZE) {
-        if (canKeepOriginal && blob.size >= file.size && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
-        const name = outputType === file.type ? file.name : `${file.name.replace(/\.[^.]+$/, "")}.jpg`;
-        return new File([blob], name, { type: outputType });
-      }
-
-      scale *= Math.min(0.85, Math.sqrt(MAX_REQUEST_IMAGE_SIZE / blob.size) * 0.9);
-    }
-
-    if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
-    throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con una foto más pequeña.");
-  } finally {
-    bitmap.close();
-  }
-}
-
 export default function Home() {
-  const [image, setImage] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState("");
   const [solution, setSolution] = useState<ExerciseSolution | null>(null);
   const [recent, setRecent] = useState<RecentSolution[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeView, setActiveView] = useState<"solve" | "history">("solve");
-  const [inputMode, setInputMode] = useState<"image" | "text">("image");
   const [exerciseText, setExerciseText] = useState("");
   const [keypadCategory, setKeypadCategory] = useState<KeypadCategory>("basic");
   const [mathEditorReady, setMathEditorReady] = useState(false);
-  const uploadInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
   const exerciseInput = useRef<MathEditorHandle>(null);
 
-  useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
-
-  function chooseImage(file?: File) {
-    if (!file) return;
-    setError("");
-    setSolution(null);
-    if (!file.type.startsWith("image/") && !/\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i.test(file.name)) {
-      setImage(null);
-      setPreviewUrl("");
-      setError("Selecciona un archivo de imagen.");
-      return;
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      setImage(null);
-      setPreviewUrl("");
-      setError("La imagen supera el límite de 8 MB.");
-      return;
-    }
-    setImage(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  }
-
   async function solveExercise() {
-    if (inputMode === "image" && !image) return;
-    if (inputMode === "text" && !exerciseText.trim()) {
+    if (!exerciseText.trim()) {
       setError("Escribe el ejercicio antes de continuar.");
       return;
     }
-    if (inputMode === "text" && exerciseText.length > 4000) {
+    if (exerciseText.length > 4000) {
       setError("El ejercicio no puede superar los 4000 caracteres.");
       return;
     }
@@ -165,19 +107,15 @@ export default function Home() {
     setIsLoading(true);
     setError("");
     try {
-      const body = inputMode === "image"
-        ? new FormData()
-        : JSON.stringify({ exercise: exerciseText.trim() });
-      if (body instanceof FormData && image) body.append("image", await optimizeImage(image));
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 85_000);
       let response: Response;
       try {
         response = await fetch("/api/solve", {
           method: "POST",
-          body,
+          body: JSON.stringify({ exercise: exerciseText.trim() }),
           signal: controller.signal,
-          ...(typeof body === "string" ? { headers: { "Content-Type": "application/json" } } : {}),
+          headers: { "Content-Type": "application/json" },
         });
       } finally {
         clearTimeout(timeoutId);
@@ -208,13 +146,10 @@ export default function Home() {
   }
 
   function startOver() {
-    setImage(null);
-    setPreviewUrl("");
     setExerciseText("");
     setSolution(null);
     setError("");
-    if (uploadInput.current) uploadInput.current.value = "";
-    if (cameraInput.current) cameraInput.current.value = "";
+    exerciseInput.current?.clear();
   }
 
   function updateExerciseText(value: string) {
@@ -235,8 +170,8 @@ export default function Home() {
     <div className="app-shell">
       <header className="app-header">
         <a className="brand" href="#inicio">
-          <Image className="brand-logo" src="/ESPE.png" alt="" width={700} height={350} sizes="(max-width: 460px) 176px, 224px" />
-          <span className="brand-name">DooMath<span>.</span></span>
+          <Image className="brand-logo" src="/ESPE.png" alt="Logo de la ESPE" width={700} height={350} priority />
+          <span className="brand-name">DoMath<span>.</span></span>
         </a>
         {recent.length > 0 && (
           <button className="history-toggle" onClick={() => setActiveView(activeView === "solve" ? "history" : "solve")}>
@@ -259,8 +194,6 @@ export default function Home() {
                   key={item.id}
                   onClick={() => {
                     setSolution(item.solution);
-                    setImage(null);
-                    setPreviewUrl("");
                     setError("");
                     setActiveView("solve");
                   }}
@@ -279,90 +212,21 @@ export default function Home() {
         ) : (
           <section className="content-wrap">
             <div className="page-heading">
-              <span className="page-kicker">SOLUCIONADOR MATEMÁTICO</span>
+              <span className="page-kicker"><Calculator size={14} /> CALCULADORA MATEMÁTICA</span>
+              <h1>Las matemáticas, <span className="heading-accent">paso a paso.</span></h1>
+              <p>Escribe una operación, explora el teclado y entiende cómo llegar a la respuesta.</p>
             </div>
             <section className="solver-column" aria-label="Resolver ejercicio">
-              <div className="input-mode-tabs" role="tablist" aria-label="Forma de ingresar el ejercicio">
-                <button
-                  id="photo-tab"
-                  className={`input-mode-tab ${inputMode === "image" ? "is-active" : ""}`}
-                  role="tab"
-                  aria-selected={inputMode === "image"}
-                  aria-controls="exercise-input-panel"
-                  onClick={() => { setInputMode("image"); setMathEditorReady(false); setSolution(null); setError(""); }}
-                >
-                  <Camera size={17} /> Subir una foto
-                </button>
-                <button
-                  id="text-tab"
-                  className={`input-mode-tab ${inputMode === "text" ? "is-active" : ""}`}
-                  role="tab"
-                  aria-selected={inputMode === "text"}
-                  aria-controls="exercise-input-panel"
-                  onClick={() => { setInputMode("text"); setMathEditorReady(false); setSolution(null); setError(""); }}
-                >
-                  <Calculator size={17} /> Escribir ejercicio
-                </button>
-              </div>
               <div className="section-title-row">
                 <div>
+                  <h2>Tu operación</h2>
+                  <p>Escribe con el teclado o selecciona una herramienta matemática.</p>
                 </div>
-                {inputMode === "image" && image && <button className="text-button" onClick={startOver}><X size={15} />Quitar imagen</button>}
+                {(exerciseText || solution) && <button className="text-button clear-button" type="button" onClick={startOver}>Limpiar</button>}
               </div>
-              <div id="exercise-input-panel" role="tabpanel" aria-labelledby={inputMode === "image" ? "photo-tab" : "text-tab"}>
-              {inputMode === "image" ? <div className={`upload-panel ${image ? "has-image" : ""}`}>
-                <input
-                  ref={uploadInput}
-                  className="visually-hidden"
-                  type="file"
-                  accept="image/*"
-                  onChange={(event) => chooseImage(event.target.files?.[0])}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                />
-                <input
-                  ref={cameraInput}
-                  className="visually-hidden"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(event) => chooseImage(event.target.files?.[0])}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                />
-                {previewUrl ? (
-                  <div className="preview-wrap">
-                    <Image className="image-preview" src={previewUrl} alt="Vista previa del ejercicio" width={1000} height={700} unoptimized />
-                    <div className="preview-caption">
-                      <FileImage size={16} />
-                      <span>{image?.name}</span>
-                      <span className="preview-size">{((image?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="upload-empty">
-                    <div className="upload-actions">
-                      <button className="image-action" onClick={() => cameraInput.current?.click()}>
-                        <Camera size={19} />
-                        <span>Tomar foto</span>
-                      </button>
-                      <button className="image-action" onClick={() => uploadInput.current?.click()}>
-                        <ImagePlus size={19} />
-                        <span>Elegir imagen</span>
-                      </button>
-                    </div>
-                    <p className="file-note">Cualquier formato de imagen · máximo 20 MB</p>
-                  </div>
-                )}
-                {isLoading && (
-                  <div className="loading-overlay">
-                    <LoaderCircle className="spin" size={28} />
-                    <span>Analizando ejercicio…</span>
-                  </div>
-                )}
-              </div> : (
+              <div id="exercise-input-panel">
                 <div className="manual-entry">
-                  <label className="manual-input-label" htmlFor="exercise-text">Enunciado matemático</label>
+                  <label className="manual-input-label" htmlFor="exercise-text">Operación o problema matemático</label>
                   <MathEditor
                     ref={exerciseInput}
                     initialValue={exerciseText}
@@ -370,7 +234,7 @@ export default function Home() {
                     onReady={setMathEditorReady}
                   />
                   <div className="manual-input-meta">
-                    <span>Escribe o usa los botones para agregar símbolos.</span>
+                    <span>Usa las categorías para insertar símbolos y fórmulas.</span>
                     <span>{exerciseText.length}/4000</span>
                   </div>
                   <div className="keypad-panel" aria-label="Teclado matemático">
@@ -396,7 +260,7 @@ export default function Home() {
                         <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveLeft()} aria-label="Mover cursor a la izquierda" title="Mover cursor a la izquierda" disabled={!mathEditorReady}><ChevronLeft size={16} /></button>
                         <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveRight()} aria-label="Mover cursor a la derecha" title="Mover cursor a la derecha" disabled={!mathEditorReady}><ChevronRight size={16} /></button>
                         <button className="keypad-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter" disabled={!mathEditorReady}><Delete size={16} />Borrar</button>
-                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
+                        <button className="keypad-tool-button clear-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
                       </div>
                     </div>
                     <div className={`keypad ${keypadCategory === "basic" ? "keypad-basic" : ""}`} id="keypad-panel" role="tabpanel" aria-labelledby={`keypad-tab-${keypadCategory}`}>
@@ -415,13 +279,12 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-              )}
               </div>
               {error && <div className="error-message" role="alert"><CircleHelp size={17} /><span>{error}</span></div>}
-              {((inputMode === "image" && image) || (inputMode === "text" && exerciseText.trim())) && !solution && (
-                <button className="solve-button" onClick={solveExercise} disabled={isLoading || (inputMode === "text" && exerciseText.length > 4000)}>
+              {exerciseText.trim() && !solution && (
+                <button className="solve-button" onClick={solveExercise} disabled={isLoading || exerciseText.length > 4000}>
                   {isLoading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}
-                  {isLoading ? "Analizando tu ejercicio…" : "Resolver ejercicio"}
+                  {isLoading ? "Resolviendo tu ejercicio…" : "Resolver paso a paso"}
                   {!isLoading && <ChevronRight size={17} />}
                 </button>
               )}
@@ -433,7 +296,7 @@ export default function Home() {
                       <h2><MathContent text={solution.subject.replace(/^#{1,6}\s*/, "")} /><span className="subject-separator">/</span><MathContent text={solution.topic.replace(/^#{1,6}\s*/, "")} /></h2>
                     </div>
                     <span className={`confidence-badge confidence-${solution.confidence}`}>
-                      {solution.confidence === "high" ? "Alta confianza" : solution.confidence === "medium" ? "Confianza media" : "Revisar imagen"}
+                      {solution.confidence === "high" ? "Alta confianza" : solution.confidence === "medium" ? "Confianza media" : "Revisa el enunciado"}
                     </span>
                   </div>
                   <div className="recognized-box"><span className="mini-label">ENUNCIADO</span><div className="recognized-content"><MathContent text={solution.recognized_exercise} /></div></div>
@@ -465,7 +328,7 @@ export default function Home() {
                   {solution.needs_clarification && (
                     <div className="clarification-box">
                       <CircleHelp size={18} />
-                      <div><strong>Necesitamos aclarar algo</strong><div className="clarification-content"><MathContent text={solution.clarification_message || "Algunos detalles de la imagen no se distinguen con seguridad. Prueba con una foto más nítida."} /></div></div>
+                      <div><strong>Necesitamos aclarar algo</strong><div className="clarification-content"><MathContent text={solution.clarification_message || "El enunciado puede ser ambiguo. Añade los datos que faltan e inténtalo de nuevo."} /></div></div>
                     </div>
                   )}
                 </div>
@@ -476,9 +339,8 @@ export default function Home() {
       </main>
       <footer className="page-footer">
         <div className="footer-content">
-          <a className="footer-brand" href="#inicio">DooMath<span>.</span></a>
-          <p className="footer-credit">Autor: <strong>PATIN REA JOEL DARIO</strong></p>
-          <p className="footer-copyright">© 2026 DooMath. Todos los derechos reservados.</p>
+          <a className="footer-brand" href="#inicio">DoMath<span>.</span></a>
+          <p className="footer-copyright">© 2026 DoMath · Aprende resolviendo.</p>
         </div>
       </footer>
     </div>
