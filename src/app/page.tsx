@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, Calculator, Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Delete, LoaderCircle, Sparkles,
+  ArrowLeft, ArrowRight, BookOpen, Calculator, Check, ChevronRight, CircleHelp, Clock3, Delete, LoaderCircle, Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -145,13 +145,6 @@ export default function Home() {
     }
   }
 
-  function startOver() {
-    setExerciseText("");
-    setSolution(null);
-    setError("");
-    exerciseInput.current?.clear();
-  }
-
   function updateExerciseText(value: string) {
     setExerciseText(value);
     setSolution(null);
@@ -213,17 +206,8 @@ export default function Home() {
           <section className="content-wrap">
             <div className="page-heading">
               <span className="page-kicker"><Calculator size={14} /> CALCULADORA MATEMÁTICA</span>
-              <h1>Las matemáticas, <span className="heading-accent">paso a paso.</span></h1>
-              <p>Escribe una operación, explora el teclado y entiende cómo llegar a la respuesta.</p>
             </div>
             <section className="solver-column" aria-label="Resolver ejercicio">
-              <div className="section-title-row">
-                <div>
-                  <h2>Tu operación</h2>
-                  <p>Escribe con el teclado o selecciona una herramienta matemática.</p>
-                </div>
-                {(exerciseText || solution) && <button className="text-button clear-button" type="button" onClick={startOver}>Limpiar</button>}
-              </div>
               <div id="exercise-input-panel">
                 <div className="manual-entry">
                   <label className="manual-input-label" htmlFor="exercise-text">Operación o problema matemático</label>
@@ -257,10 +241,10 @@ export default function Home() {
                     <div className="keypad-toolbar">
                       <span>{KEYPAD_CATEGORIES.find((category) => category.id === keypadCategory)?.description}</span>
                       <div>
-                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveLeft()} aria-label="Mover cursor a la izquierda" title="Mover cursor a la izquierda" disabled={!mathEditorReady}><ChevronLeft size={16} /></button>
-                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveRight()} aria-label="Mover cursor a la derecha" title="Mover cursor a la derecha" disabled={!mathEditorReady}><ChevronRight size={16} /></button>
-                        <button className="keypad-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter" disabled={!mathEditorReady}><Delete size={16} />Borrar</button>
-                        <button className="keypad-tool-button clear-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
+                        <button className="keypad-tool-button cursor-tool-button cursor-left-button" type="button" onClick={() => exerciseInput.current?.moveLeft()} aria-label="Mover cursor a la izquierda" title="Mover cursor a la izquierda" disabled={!mathEditorReady}><ArrowLeft size={24} strokeWidth={2.8} /></button>
+                        <button className="keypad-tool-button cursor-tool-button cursor-right-button" type="button" onClick={() => exerciseInput.current?.moveRight()} aria-label="Mover cursor a la derecha" title="Mover cursor a la derecha" disabled={!mathEditorReady}><ArrowRight size={24} strokeWidth={2.8} /></button>
+                        <button className="keypad-tool-button delete-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter" disabled={!mathEditorReady}><Delete size={18} /><span>Borrar</span></button>
+                        <button className="keypad-tool-button clear-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}><Delete size={18} /><span>Limpiar</span></button>
                       </div>
                     </div>
                     <div className={`keypad ${keypadCategory === "basic" ? "keypad-basic" : ""}`} id="keypad-panel" role="tabpanel" aria-labelledby={`keypad-tab-${keypadCategory}`}>
@@ -340,7 +324,7 @@ export default function Home() {
       <footer className="page-footer">
         <div className="footer-content">
           <a className="footer-brand" href="#inicio">DoMath<span>.</span></a>
-          <p className="footer-copyright">© 2026 DoMath · Aprende resolviendo.</p>
+          <p className="footer-copyright">© 2026 DoMath · Todos los derechos reservados.</p>
         </div>
       </footer>
     </div>
