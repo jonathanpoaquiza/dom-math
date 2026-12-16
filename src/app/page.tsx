@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowLeft, ArrowRight, BookOpen, Calculator, Check, ChevronRight, CircleHelp, Clock3, Delete, LoaderCircle, Sparkles,
+  ArrowLeft, ArrowRight, BookOpen, Calculator, Check, ChevronRight, CircleHelp, Clock3, Delete, LoaderCircle,
 } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -218,7 +218,6 @@ export default function Home() {
                     onReady={setMathEditorReady}
                   />
                   <div className="manual-input-meta">
-                    <span>Usa las categorías para insertar símbolos y fórmulas.</span>
                     <span>{exerciseText.length}/4000</span>
                   </div>
                   <div className="keypad-panel" aria-label="Teclado matemático">
@@ -267,7 +266,7 @@ export default function Home() {
               {error && <div className="error-message" role="alert"><CircleHelp size={17} /><span>{error}</span></div>}
               {exerciseText.trim() && !solution && (
                 <button className="solve-button" onClick={solveExercise} disabled={isLoading || exerciseText.length > 4000}>
-                  {isLoading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}
+                  {isLoading && <LoaderCircle className="spin" size={17} />}
                   {isLoading ? "Resolviendo tu ejercicio…" : "Resolver paso a paso"}
                   {!isLoading && <ChevronRight size={17} />}
                 </button>
