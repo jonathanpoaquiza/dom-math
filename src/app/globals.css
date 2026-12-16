@@ -231,7 +231,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .keypad-key:disabled, .keypad-tool-button:disabled { cursor: wait; opacity: .5; transform: none; }
 .keypad-utility { color: #72816f; }
 .keypad-clear { font-size: 11px; }
-.keypad-panel { margin-top: 16px; padding: 12px; border: 1px solid #e1e8de; border-radius: 9px; background: #f3f7f3; }
+.keypad-panel { container-type: inline-size; margin-top: 16px; padding: 12px; border: 1px solid #e1e8de; border-radius: 9px; background: #f3f7f3; }
 .keypad-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 5px; }
 .keypad-category { min-height: 34px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #718074; cursor: pointer; font-size: 11px; font-weight: 650; }
 .keypad-category:hover { color: #38533c; }
@@ -253,7 +253,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .keypad-tool-button.clear-tool-button:hover:not(:disabled) { border-color: #1d5033; background: #1d5033; color: #fff; }
 .keypad-tool-button:disabled { cursor: wait; opacity: .48; box-shadow: none; }
 .keypad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.keypad-basic { width: min(560px, 100%); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.keypad-basic { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.keypad-basic .keypad-key { min-height: clamp(40px, 6cqw, 56px); font-size: clamp(12px, 1.8cqw, 16px); }
 .keypad-key { min-height: 43px; font-size: 13px; }
 .keypad-key[title*="arcsin"], .keypad-key[title*="arccos"], .keypad-key[title*="arctan"], .keypad-key[title*="floor"], .keypad-key[title*="log_"], .keypad-key[title*="∑"] { font-size: 11px; }
 .solve-button { height: 50px; border-radius: 9px; background: #286541; box-shadow: 0 6px 16px rgba(40, 101, 65, .15); }
