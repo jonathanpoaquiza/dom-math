@@ -33,7 +33,7 @@ src/
 
 1. La persona escribe una expresión o problema en el editor, o inserta notación usando las categorías del teclado matemático.
 2. El navegador envía el texto como JSON a `POST /api/solve`. La clave de Gemini permanece en el servidor.
-3. El servidor valida el enunciado y solicita una respuesta JSON a Gemini. El modelo predeterminado es `gemini-3.1-flash-lite`; `GEMINI_MODEL` permite configurar otro modelo compatible.
+3. El servidor valida el enunciado y solicita una respuesta JSON a Gemini. El modelo predeterminado es `gemini-3.1-flash-lite`; `GEMINI_MODEL` permite configurar otro modelo compatible. Si el modelo principal falla por saturación o un error temporal del proveedor, se reintenta con `gemini-3.1-flash-lite`.
 4. Zod valida la respuesta antes de devolverla. La interfaz muestra el procedimiento, la respuesta y, cuando aporta al ejercicio, una gráfica.
 5. Se guardan hasta seis ejercicios en un historial temporal de la sesión.
 

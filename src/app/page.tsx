@@ -243,9 +243,6 @@ export default function Home() {
           </section>
         ) : (
           <section className="content-wrap">
-            <div className="page-heading">
-              <span className="page-kicker"><Calculator size={14} /> CALCULADORA MATEMÁTICA</span>
-            </div>
             <section className="solver-column" aria-label="Resolver ejercicio">
               <div id="exercise-input-panel">
                 <div className="manual-entry">

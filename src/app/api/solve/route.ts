@@ -5,6 +5,9 @@ import { ExerciseSolutionSchema } from "@/types/exercise";
 
 export const maxDuration = 90;
 
+const FALLBACK_MODEL = "gemini-3.1-flash-lite";
+const RETRYABLE_PROVIDER_STATUSES = new Set([429, 500, 502, 503, 504]);
+
 function getProviderStatus(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null || !("status" in error)) return undefined;
   return typeof error.status === "number" ? error.status : undefined;
@@ -120,28 +123,43 @@ export async function POST(request: Request) {
       },
     });
     const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
-    const usesGemini3 = model.startsWith("gemini-3");
-    const usesGemini25 = model.startsWith("gemini-2.5");
-    const requestOptions = {
-      model,
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: `${SOLVER_INSTRUCTIONS}\n\nEnunciado del estudiante:\n${exerciseText}` }],
+    const generateWithModel = (selectedModel: string) => {
+      const usesGemini3 = selectedModel.startsWith("gemini-3");
+      const usesGemini25 = selectedModel.startsWith("gemini-2.5");
+      return ai.models.generateContent({
+        model: selectedModel,
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `${SOLVER_INSTRUCTIONS}\n\nEnunciado del estudiante:\n${exerciseText}` }],
+          },
+        ],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema,
+          maxOutputTokens: 1800,
+          ...(usesGemini3
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : usesGemini25
+              ? { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } }
+              : { temperature: 0.2 }),
         },
-      ],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema,
-        maxOutputTokens: 1800,
-        ...(usesGemini3
-          ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-          : usesGemini25
-            ? { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } }
-            : { temperature: 0.2 }),
-      },
+      });
     };
-    const response = await ai.models.generateContent(requestOptions);
+    let response;
+    try {
+      response = await generateWithModel(model);
+    } catch (error) {
+      const status = getProviderStatus(error);
+      if (model === FALLBACK_MODEL || !RETRYABLE_PROVIDER_STATUSES.has(status ?? 0)) throw error;
+
+      console.warn("Primary Gemini model failed; retrying with fallback model.", {
+        status,
+        primaryModel: model,
+        fallbackModel: FALLBACK_MODEL,
+      });
+      response = await generateWithModel(FALLBACK_MODEL);
+    }
 
     if (!response.text) {
       return NextResponse.json({ error: "No se pudo leer la solución. Revisa el enunciado e inténtalo de nuevo." }, { status: 502 });
